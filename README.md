@@ -4,6 +4,13 @@ Made with ❤️ (and mild frustration at surprise credit card bills) by **Thami
 
 > Park your cash before the credit card bill lands — privately, offline, and stress-free.
 
+<p align="left">
+  <a href="https://github.com/thamizhcipher/ParkPay/releases/latest">
+    <img src="https://img.shields.io/badge/Download_APK-Latest_Release-2EA043?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" />
+  </a>
+</p>
+
+<sub>First time installing? See <a href="#how-to-install-takes-1-minute">How to Install</a> (includes the quick Play Protect tip).</sub>
 ---
 
 ## The Problem We All Know Too Well
@@ -30,7 +37,7 @@ And the best part? **Your data never leaves your phone.** Ever.
 
 ## Screenshots
 
-<p align="center">
+<p align="center" style="margin: 1em">
   <img src="https://github.com/user-attachments/assets/5490704b-9982-4570-bda0-eca0e066877e" alt="ParkPay screenshot 1" width="200" />
   <img src="https://github.com/user-attachments/assets/1d89a7c2-4c77-4156-92bc-b63a5746d009" alt="ParkPay screenshot 2" width="200" />
   <img src="https://github.com/user-attachments/assets/89300864-f83c-411d-ab10-f632af686da8" alt="ParkPay screenshot 3" width="200" />
