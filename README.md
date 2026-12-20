@@ -30,10 +30,15 @@ And the best part? **Your data never leaves your phone.** Ever.
 
 ## Screenshots
 
-<img width="1080" height="2400" alt="Screenshot_2026-12-19-14-01-43-31_a72b24f5cabb63f3a0f8e00691b15bb8" src="https://github.com/user-attachments/assets/5490704b-9982-4570-bda0-eca0e066877e" />
-<img width="1080" height="2400" alt="Screenshot_2026-12-19-14-01-36-94_a72b24f5cabb63f3a0f8e00691b15bb8" src="https://github.com/user-attachments/assets/1d89a7c2-4c77-4156-92bc-b63a5746d009" />
-<img width="1080" height="2400" alt="Screenshot_2026-12-19-14-01-27-32_a72b24f5cabb63f3a0f8e00691b15bb8" src="https://github.com/user-attachments/assets/89300864-f83c-411d-ab10-f632af686da8" />
-<img width="1080" height="2400" alt="Screenshot_2026-12-19-14-01-19-38_a72b24f5cabb63f3a0f8e00691b15bb8" src="https://github.com/user-attachments/assets/7ba7ea4c-365d-4b44-891e-675f99d6ef65" />
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/5490704b-9982-4570-bda0-eca0e066877e" alt="ParkPay screenshot 1" width="200" />
+  <img src="https://github.com/user-attachments/assets/1d89a7c2-4c77-4156-92bc-b63a5746d009" alt="ParkPay screenshot 2" width="200" />
+  <img src="https://github.com/user-attachments/assets/89300864-f83c-411d-ab10-f632af686da8" alt="ParkPay screenshot 3" width="200" />
+  <img src="https://github.com/user-attachments/assets/7ba7ea4c-365d-4b44-891e-675f99d6ef65" alt="ParkPay screenshot 4" width="200" />
+</p>
+
+<p align="center"><sub>Tap any screenshot to view full size.</sub></p>
+
 ---
 
 ## Why You Can Actually Trust It
