@@ -37,14 +37,11 @@ And the best part? **Your data never leaves your phone.** Ever.
 
 ## Screenshots
 
-<p align="center" style="margin: 1em">
-  <img src="https://github.com/user-attachments/assets/5490704b-9982-4570-bda0-eca0e066877e" alt="ParkPay screenshot 1" width="200" />
-  <img src="https://github.com/user-attachments/assets/1d89a7c2-4c77-4156-92bc-b63a5746d009" alt="ParkPay screenshot 2" width="200" />
-  <img src="https://github.com/user-attachments/assets/89300864-f83c-411d-ab10-f632af686da8" alt="ParkPay screenshot 3" width="200" />
-  <img src="https://github.com/user-attachments/assets/7ba7ea4c-365d-4b44-891e-675f99d6ef65" alt="ParkPay screenshot 4" width="200" />
+<p align="center">
+  <img src="assets/screenshots-banner.png" alt="ParkPay screenshots: Overview Cycles, Alerts and Refunds, Activity Ledger, and Cards and SMS Rules" width="100%" />
 </p>
 
-<p align="center"><sub>Tap any screenshot to view full size.</sub></p>
+<p align="center"><sub>Tap the image to view full resolution.</sub></p>
 
 ---
 
