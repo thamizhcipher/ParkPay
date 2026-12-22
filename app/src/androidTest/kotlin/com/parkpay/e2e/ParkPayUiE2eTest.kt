@@ -3,14 +3,18 @@ package com.parkpay.e2e
 import android.content.Context
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -28,6 +32,7 @@ import com.parkpay.core.model.CurrencyCatalog
 import com.parkpay.core.model.CycleStage
 import com.parkpay.core.model.CycleSummary
 import com.parkpay.core.model.CurrencyCycleTotals
+import com.parkpay.core.model.CurrencyOverviewTotals
 import com.parkpay.core.model.LedgerSnapshot
 import com.parkpay.core.model.TransactionCoverage
 import com.parkpay.core.model.TransactionKind
@@ -380,5 +385,144 @@ class ParkPayUiE2eTest {
         } finally {
             db.close()
         }
+    }
+
+    @Test
+    fun activityHidesPaidCycleTransactionsAndExpandsPaidHistoryWithMarkUnpaidConfirmation() {
+        val paidCycle = CardCycle(
+            id = "cyc-paid-rbl",
+            cardId = secondCard.id,
+            cycleKey = "2026-11",
+            startEpochDay = LocalDate.of(2026, 10, 15).toEpochDay(),
+            billEpochDay = LocalDate.of(2026, 11, 14).toEpochDay(),
+            dueEpochDay = LocalDate.of(2026, 11, 30).toEpochDay(),
+            paidAtMs = LocalDate.of(2026, 11, 25).atTime(10, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        )
+        val paidTx = pendingTx.copy(
+            id = "tx-paid-rbl",
+            cardId = secondCard.id,
+            cycleId = paidCycle.id,
+            amountMinor = 160_500L,
+            merchant = "Blinkit Headphones",
+            source = TransactionSource.MANUAL_FALLBACK,
+            occurredAtMs = LocalDate.of(2026, 11, 7).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        )
+        val paidSummary = CycleSummary(
+            card = secondCard,
+            cycle = paidCycle,
+            stage = CycleStage.PAID,
+            daysUntilDue = 0L,
+            transactionCount = 1,
+            pendingReviewCount = 0,
+            totalsByCurrency = listOf(
+                CurrencyCycleTotals(
+                    currencyCode = "INR",
+                    confirmedPurchasesMinor = 160_500L,
+                    confirmedRefundsMinor = 0L,
+                    netSpendMinor = 160_500L,
+                    setAsideMinor = 160_500L,
+                    remainingToSetAsideMinor = 0L,
+                    excessBufferMinor = 0L
+                )
+            )
+        )
+        val activeSummary = CycleSummary(
+            card = card,
+            cycle = cycle,
+            stage = CycleStage.BILLED_DUE,
+            daysUntilDue = 4L,
+            transactionCount = 1,
+            pendingReviewCount = 0,
+            totalsByCurrency = listOf(
+                CurrencyCycleTotals(
+                    currencyCode = "INR",
+                    confirmedPurchasesMinor = pendingTx.amountMinor,
+                    confirmedRefundsMinor = 0L,
+                    netSpendMinor = pendingTx.amountMinor,
+                    setAsideMinor = 0L,
+                    remainingToSetAsideMinor = pendingTx.amountMinor,
+                    excessBufferMinor = 0L
+                )
+            )
+        )
+        val uiState = ParkPayUiState(
+            isReady = true,
+            settings = AppSettings(onboardingCompleted = true, guidedTourCompleted = true),
+            snapshot = LedgerSnapshot(
+                activeCurrencyTotals = listOf(
+                    CurrencyOverviewTotals(
+                        currencyCode = "INR",
+                        totalSpendMinor = pendingTx.amountMinor,
+                        totalSetAsideMinor = 0L,
+                        totalRemainingToSetAsideMinor = pendingTx.amountMinor,
+                        totalExcessBufferMinor = 0L
+                    )
+                ),
+                billedDueCycles = listOf(activeSummary),
+                currentCycles = emptyList(),
+                paidCycles = listOf(paidSummary),
+                unassignedTransactions = emptyList(),
+                needsReviewTransactions = emptyList(),
+                parkedByAccount = emptyList(),
+                transactionCoverage = mapOf(
+                    pendingTx.id to TransactionCoverage.PENDING,
+                    paidTx.id to TransactionCoverage.COVERED
+                ),
+                transactionCoveredMinor = mapOf(
+                    pendingTx.id to 0L,
+                    paidTx.id to paidTx.amountMinor
+                )
+            ),
+            cards = listOf(card, secondCard),
+            cardRules = emptyList(),
+            accounts = emptyList(),
+            transactions = listOf(pendingTx, paidTx),
+            transfers = emptyList()
+        )
+
+        var unmarkedCycleId: String? = null
+        composeRule.setContent {
+            ParkPayTheme {
+                TransactionsScreen(
+                    state = uiState,
+                    selectedCardFilterId = null,
+                    onClearCardFilter = {},
+                    onAddManualClick = {},
+                    onEditTransaction = {},
+                    onReopenCycle = { unmarkedCycleId = it }
+                )
+            }
+        }
+
+        // Default "All" tab hides paid-cycle card/transactions, keeps active cycle visible
+        composeRule.onNodeWithText("HSBC live+").assertIsDisplayed()
+        composeRule.onAllNodesWithText("RBL Play").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Blinkit Headphones").assertCountEquals(0)
+
+        // Switch to "Paid cycles" tab (inside horizontal LazyRow)
+        composeRule
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
+            .performScrollToNode(hasText("Paid cycles"))
+        composeRule.onNodeWithText("Paid cycles").performClick()
+        composeRule.onNodeWithText("RBL Play").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Reopen").assertCountEquals(0)
+        composeRule.onNodeWithText("Mark unpaid").assertIsDisplayed()
+
+        // Settled transactions start collapsed, then expand on tap
+        composeRule.onAllNodesWithText("Blinkit Headphones").assertCountEquals(0)
+        composeRule.onNodeWithText("1 transaction").performClick()
+        composeRule.onNodeWithText("Blinkit Headphones").assertIsDisplayed()
+
+        // Tapping "Mark unpaid" shows confirmation dialog; Cancel does NOT trigger callback
+        composeRule.onNodeWithText("Mark unpaid").performClick()
+        composeRule.onNodeWithText("Mark RBL Play bill unpaid?").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+        assertNull(unmarkedCycleId)
+
+        // Confirming inside the dialog triggers onReopenCycle with the paid cycle ID
+        composeRule.onNodeWithText("Mark unpaid").performClick()
+        composeRule.onNodeWithText("Mark RBL Play bill unpaid?").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Mark unpaid")[1].performClick()
+        assertEquals(paidCycle.id, unmarkedCycleId)
     }
 }

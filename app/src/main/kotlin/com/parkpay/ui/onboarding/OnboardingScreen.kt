@@ -296,15 +296,21 @@ fun OnboardingScreen(
                             OutlinedTextField(
                                 value = cardName,
                                 onValueChange = { cardName = it; errorMessage = null },
-                                label = { Text("Card nickname") },
+                                label = { Text("Card nickname *") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
 
                             OutlinedTextField(
                                 value = cardLast4,
-                                onValueChange = { if (it.length <= 4 && it.all { ch -> ch.isDigit() }) cardLast4 = it },
-                                label = { Text("Last 4 digits only (optional)") },
+                                onValueChange = {
+                                    if (it.length <= 4 && it.all { ch -> ch.isDigit() }) {
+                                        cardLast4 = it
+                                        errorMessage = null
+                                    }
+                                },
+                                label = { Text("Last 4 digits *") },
+                                supportingText = { Text("Never enter full card numbers, CVV, PIN, or expiry.") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -385,6 +391,10 @@ fun OnboardingScreen(
                                     val cardCheck = InputSanitizer.sanitizeSafeLabel(cardName, "Card nickname")
                                     if (cardCheck is ValidationResult.Invalid) {
                                         errorMessage = cardCheck.message
+                                        return@PlatinumPrimaryButton
+                                    }
+                                    if (cardLast4.trim().isEmpty()) {
+                                        errorMessage = "Enter the last 4 digits of your card."
                                         return@PlatinumPrimaryButton
                                     }
                                     val last4Check = InputSanitizer.sanitizeLast4Hint(cardLast4)

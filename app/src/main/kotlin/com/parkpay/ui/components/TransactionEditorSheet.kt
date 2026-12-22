@@ -725,7 +725,7 @@ private fun TransactionAllocationSection(
 
                 isCyclePaid -> {
                     Text(
-                        text = "Allocated: ${CurrencyCatalog.formatMinor(parkedMinor, transaction.currencyCode)} · Cycle marked paid (reopen in Activity to modify).",
+                        text = "Allocated: ${CurrencyCatalog.formatMinor(parkedMinor, transaction.currencyCode)} · Cycle marked paid (mark unpaid in Activity to modify).",
                         style = tabularStyle(MaterialTheme.typography.bodySmall),
                         color = ObsidianColors.Muted
                     )

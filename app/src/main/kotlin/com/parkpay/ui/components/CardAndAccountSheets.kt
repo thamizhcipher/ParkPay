@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -102,11 +106,17 @@ fun CardEditorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .imePadding()
+                .navigationBarsPadding()
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             Text(
                 text = if (existing == null) "Add credit card" else "Edit credit card",
                 style = MaterialTheme.typography.headlineMedium,
@@ -119,7 +129,7 @@ fun CardEditorSheet(
                     nickname = it
                     errorMessage = null
                 },
-                label = { Text("Card nickname (e.g. Travel Visa)") },
+                label = { Text("Card nickname * (e.g. Travel Visa)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -132,7 +142,7 @@ fun CardEditorSheet(
                         errorMessage = null
                     }
                 },
-                label = { Text("Last 4 digits only (optional, for SMS matching)") },
+                label = { Text("Last 4 digits * (for SMS matching)") },
                 supportingText = { Text("Never enter full card numbers, CVV, PIN, or expiry.") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
@@ -262,9 +272,14 @@ fun CardEditorSheet(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ObsidianSecondaryButton(
@@ -278,6 +293,10 @@ fun CardEditorSheet(
                         val nameRes = InputSanitizer.sanitizeSafeLabel(nickname, "Card nickname")
                         if (nameRes is ValidationResult.Invalid) {
                             errorMessage = nameRes.message
+                            return@PlatinumPrimaryButton
+                        }
+                        if (last4.trim().isEmpty()) {
+                            errorMessage = "Enter the last 4 digits of your card."
                             return@PlatinumPrimaryButton
                         }
                         val last4Res = InputSanitizer.sanitizeLast4Hint(last4)

@@ -36,12 +36,14 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,6 +72,7 @@ import com.parkpay.core.model.ActivityCoverageSummary
 import com.parkpay.core.model.Card
 import com.parkpay.core.model.CardTransaction
 import com.parkpay.core.model.CurrencyCatalog
+import com.parkpay.core.model.CycleSummary
 import com.parkpay.core.model.TransactionCoverage
 import com.parkpay.core.model.TransactionKind
 import com.parkpay.core.model.TransactionSource
@@ -79,6 +82,7 @@ import com.parkpay.ui.components.EmptyPlaceholder
 import com.parkpay.ui.components.MinimalCard
 import com.parkpay.ui.components.NetworkBadgePill
 import com.parkpay.ui.components.ObsidianSecondaryButton
+import com.parkpay.ui.components.PlatinumPrimaryButton
 import com.parkpay.ui.components.StickyScreenHeader
 import com.parkpay.ui.components.formatCycleRangeDayFirst
 import com.parkpay.ui.components.formatEpochMsShort
@@ -122,6 +126,8 @@ fun TransactionsScreen(
     var filter by remember { mutableStateOf(ActivityFilter.ALL) }
     // Cards start collapsed by default; only Unassigned SMS opens expanded by default.
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedPaidCycles = remember { mutableStateMapOf<String, Boolean>() }
+    var cycleForConfirmUnpaid by remember { mutableStateOf<CycleSummary?>(null) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(activeTourStep) {
@@ -153,6 +159,7 @@ fun TransactionsScreen(
         state.cards,
         coverageMap,
         coveredMinorMap,
+        paidCycleIds,
         filter,
         selectedCardFilterId
     ) {
@@ -160,6 +167,7 @@ fun TransactionsScreen(
 
         val filtered = state.transactions.filter { tx ->
             if (tx.status == TransactionStatus.IGNORED) return@filter false
+            if (tx.cycleId != null && tx.cycleId in paidCycleIds) return@filter false
             if (selectedCardFilterId != null && tx.cardId != selectedCardFilterId) return@filter false
             val coverage = coverageMap[tx.id] ?: TransactionCoverage.PENDING
             when (filter) {
@@ -322,6 +330,17 @@ fun TransactionsScreen(
                         val totals = paid.totalsByCurrency.firstOrNull { it.currencyCode == currencyCode }
                             ?: paid.totalsByCurrency.firstOrNull()
                         val effectiveCurrency = totals?.currencyCode ?: currencyCode
+                        val cycleTransactions = remember(state.transactions, paid.cycle.id) {
+                            state.transactions
+                                .filter { it.cycleId == paid.cycle.id && it.status != TransactionStatus.IGNORED }
+                                .sortedByDescending { it.occurredAtMs }
+                        }
+                        val isCycleExpanded = expandedPaidCycles[paid.cycle.id] ?: false
+                        val cycleChevronRotation by animateFloatAsState(
+                            targetValue = if (isCycleExpanded) 0f else -90f,
+                            animationSpec = tween(200),
+                            label = "paidCycleChevron"
+                        )
 
                         Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                             MinimalCard(contentPadding = 16.dp, cornerRadius = 12.dp) {
@@ -379,8 +398,8 @@ fun TransactionsScreen(
                                     }
 
                                     ObsidianSecondaryButton(
-                                        text = "Reopen",
-                                        onClick = { onReopenCycle(paid.cycle.id) },
+                                        text = "Mark unpaid",
+                                        onClick = { cycleForConfirmUnpaid = paid },
                                         icon = Icons.Rounded.History,
                                         height = 36.dp
                                     )
@@ -436,6 +455,56 @@ fun TransactionsScreen(
                                             style = tabularStyle(MaterialTheme.typography.titleSmall),
                                             color = ObsidianColors.Success
                                         )
+                                    }
+                                }
+
+                                if (cycleTransactions.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = ObsidianColors.OutlineVariant
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { expandedPaidCycles[paid.cycle.id] = !isCycleExpanded }
+                                            .padding(top = 10.dp, bottom = if (isCycleExpanded) 6.dp else 0.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "${cycleTransactions.size} ${if (cycleTransactions.size == 1) "transaction" else "transactions"}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = ObsidianColors.Muted
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Rounded.ExpandMore,
+                                            contentDescription = if (isCycleExpanded) "Hide transactions" else "Show transactions",
+                                            tint = ObsidianColors.Muted,
+                                            modifier = Modifier
+                                                .size(18.dp)
+                                                .rotate(cycleChevronRotation)
+                                        )
+                                    }
+
+                                    AnimatedVisibility(visible = isCycleExpanded) {
+                                        Column {
+                                            cycleTransactions.forEach { tx ->
+                                                HorizontalDivider(
+                                                    thickness = 1.dp,
+                                                    color = ObsidianColors.OutlineVariant
+                                                )
+                                                TransactionRowItem(
+                                                    tx = tx,
+                                                    coverage = coverageMap[tx.id] ?: TransactionCoverage.PENDING,
+                                                    coveredMinor = coveredMinorMap[tx.id] ?: 0L,
+                                                    isCyclePaid = true,
+                                                    onClick = { onEditTransaction(tx) },
+                                                    onSetAsideClick = {},
+                                                    onReleaseClick = {}
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -527,6 +596,37 @@ fun TransactionsScreen(
                 }
             }
         }
+    }
+
+    cycleForConfirmUnpaid?.let { summary ->
+        AlertDialog(
+            onDismissRequest = { cycleForConfirmUnpaid = null },
+            containerColor = ObsidianColors.SurfaceCard,
+            titleContentColor = ObsidianColors.Platinum,
+            textContentColor = ObsidianColors.Muted,
+            title = { Text("Mark ${summary.card.nickname} bill unpaid?") },
+            text = {
+                Text(
+                    "Cycle ${formatCycleRangeDayFirst(summary.cycle.startEpochDay, summary.cycle.billEpochDay)} will move back to active cycles in Overview and Activity, and its transactions will reappear in your active totals."
+                )
+            },
+            confirmButton = {
+                PlatinumPrimaryButton(
+                    text = "Mark unpaid",
+                    onClick = {
+                        onReopenCycle(summary.cycle.id)
+                        cycleForConfirmUnpaid = null
+                    },
+                    icon = Icons.Rounded.History,
+                    height = 36.dp
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { cycleForConfirmUnpaid = null }) {
+                    Text("Cancel", color = ObsidianColors.Muted)
+                }
+            }
+        )
     }
 }
 

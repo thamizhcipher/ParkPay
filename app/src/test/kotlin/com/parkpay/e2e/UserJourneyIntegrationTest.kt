@@ -274,10 +274,15 @@ class UserJourneyIntegrationTest {
         assertThat(batched.title).isEqualTo("2 card bills need attention")
         assertThat(batched.body).contains("₹3,099 total left to set aside.")
 
-        // Mark both cycles paid -> reminders go completely silent
+        // Mark both cycles paid -> reminders go completely silent AND active totals drop to zero while paidCycles holds both
         repository.setCyclePaid(hsbcBilled.cycle.id, true)
         repository.setCyclePaid(rblBilled.cycle.id, true)
         val paidBundle = repository.observeUiBundle { dec12 }.first()
+        assertThat(paidBundle.snapshot.paidCycles.map { it.cycle.id })
+            .containsExactly(hsbcBilled.cycle.id, rblBilled.cycle.id)
+        assertThat(paidBundle.snapshot.activeCurrencyTotals).isEmpty()
+        assertThat(paidBundle.transactions.count { it.cycleId == hsbcBilled.cycle.id }).isEqualTo(3)
+        assertThat(paidBundle.transactions.count { it.cycleId == rblBilled.cycle.id }).isEqualTo(1)
         assertThat(
             DueReminderPlanner.dueItemsForSlot(
                 billedDueCycles = paidBundle.snapshot.billedDueCycles,
@@ -288,9 +293,13 @@ class UserJourneyIntegrationTest {
             )
         ).isEmpty()
 
-        // Reopen HSBC -> reminder comes back
+        // Mark HSBC unpaid -> moves back from paidCycles to active cycles with reminders & totals restored
         repository.setCyclePaid(hsbcBilled.cycle.id, false)
         val reopenedBundle = repository.observeUiBundle { dec12 }.first()
+        assertThat(reopenedBundle.snapshot.paidCycles.map { it.cycle.id })
+            .containsExactly(rblBilled.cycle.id)
+        assertThat(reopenedBundle.snapshot.activeCurrencyTotals.single().totalRemainingToSetAsideMinor)
+            .isEqualTo(159_900L)
         val singleReminder = DueReminderPlanner.dueItemsForSlot(
             billedDueCycles = reopenedBundle.snapshot.billedDueCycles,
             todayEpochDay = dec12.toEpochDay(),
